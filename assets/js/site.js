@@ -102,7 +102,9 @@ const dishForm = document.querySelector("#dish-form");
 const dishCount = document.querySelector("#dish-count");
 const foodOptions = document.querySelector("#food-options");
 const foodOptionsMessage = document.querySelector("#food-options-message");
+const dishSelectionMessage = "Please select at least one food contribution.";
 let pendingRegistration = null;
+let foodOptionsLoaded = false;
 
 function updateDishCount() {
   const count = dishForm.querySelectorAll('input[name="dish"]:checked').length;
@@ -173,6 +175,7 @@ async function loadFoodItems() {
     });
 
     foodOptions.replaceChildren(options);
+    foodOptionsLoaded = true;
     foodOptionsMessage.textContent = result.foodItems.length
       ? ""
       : "There are no food options available right now.";
@@ -217,7 +220,16 @@ if (rsvpForm && dishForm) {
   });
 
   rsvpForm.addEventListener("submit", submitResponse);
-  dishForm.addEventListener("change", updateDishCount);
+  dishForm.addEventListener("change", () => {
+    updateDishCount();
+    if (dishForm.querySelector('input[name="dish"]:checked')) {
+      if (foodOptionsMessage.textContent === dishSelectionMessage) {
+        foodOptionsMessage.textContent = "";
+        foodOptionsMessage.classList.remove("text-lg");
+        foodOptionsMessage.classList.add("text-[12px]");
+      }
+    }
+  });
   rsvpForm.addEventListener("reset", () => {
     requestAnimationFrame(() => updateAttendanceDetails(false));
   });
@@ -242,7 +254,6 @@ async function submitResponse(event) {
   const name = typeof submittedName === "string" ? submittedName.trim() : "";
   if (!name) {
     rsvpMessage.textContent = "Please enter your name.";
-    document.getElementById("guest-name").focus();
     return;
   }
 
@@ -250,7 +261,19 @@ async function submitResponse(event) {
   const submittedPlusOneName = plusOneNameInput.value.trim();
   if (isBringingPlusOne && !submittedPlusOneName) {
     rsvpMessage.textContent = "Please enter your plus-one’s name.";
-    plusOneNameInput.focus();
+    return;
+  }
+
+  if (!foodOptionsLoaded) {
+    rsvpMessage.textContent = "The food menu is not available yet. Please try again in a moment.";
+    return;
+  }
+  const dishInputs = dishForm.querySelectorAll('input[name="dish"]');
+  const selectedDishes = dishForm.querySelectorAll('input[name="dish"]:checked');
+  if (dishInputs.length > 0 && selectedDishes.length === 0) {
+    foodOptionsMessage.textContent = dishSelectionMessage;
+    foodOptionsMessage.classList.remove("text-[12px]");
+    foodOptionsMessage.classList.add("text-lg");
     return;
   }
 
@@ -258,7 +281,7 @@ async function submitResponse(event) {
     name,
     plusOne: isBringingPlusOne,
     ...(isBringingPlusOne ? { plusOneName: submittedPlusOneName } : {}),
-    items: Array.from(dishForm.querySelectorAll('input[name="dish"]:checked'), (input) => ({
+    items: Array.from(selectedDishes, (input) => ({
       foodItemId: input.value,
       quantity: 1,
       notes: "",
