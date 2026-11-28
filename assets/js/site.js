@@ -106,11 +106,29 @@ const dishSelectionMessage = "Please select at least one food contribution.";
 let pendingRegistration = null;
 let foodOptionsLoaded = false;
 
-function setFoodOptionsMessage(message, isError = false) {
-  foodOptionsMessage.textContent = message;
+function setFoodOptionsMessageStyles(isError) {
   foodOptionsMessage.classList.toggle("text-[12px]", !isError);
   foodOptionsMessage.classList.toggle("text-lg", isError);
   foodOptionsMessage.classList.toggle("font-bold", isError);
+  foodOptionsMessage.classList.toggle("text-[#fffaf1]/70", !isError);
+  foodOptionsMessage.classList.toggle("text-white", isError);
+  foodOptionsMessage.classList.toggle("bg-red", isError);
+  foodOptionsMessage.classList.toggle("px-4", isError);
+  foodOptionsMessage.classList.toggle("rounded-xl", isError);
+  foodOptionsMessage.classList.toggle("mt-[10px]", isError);
+  foodOptionsMessage.classList.toggle("rsvp-error-toast", isError);
+}
+
+function setFoodOptionsMessage(message, isError = false) {
+  foodOptionsMessage.textContent = message;
+  foodOptionsMessage.hidden = !message;
+  setFoodOptionsMessageStyles(isError);
+}
+
+function clearFoodOptionsError() {
+  if (foodOptionsMessage.classList.contains("rsvp-error-toast")) {
+    setFoodOptionsMessage("");
+  }
 }
 
 function updateDishCount() {
@@ -226,13 +244,17 @@ if (rsvpForm && dishForm) {
     if (event.target.name === "attendance") updateAttendanceDetails();
   });
 
+  rsvpForm.addEventListener("input", (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.type === "text") {
+      clearFoodOptionsError();
+    }
+  });
+
   rsvpForm.addEventListener("submit", submitResponse);
   dishForm.addEventListener("change", () => {
     updateDishCount();
     if (dishForm.querySelector('input[name="dish"]:checked')) {
-      if (foodOptionsMessage.textContent === dishSelectionMessage) {
-        setFoodOptionsMessage("");
-      }
+      clearFoodOptionsError();
     }
   });
   rsvpForm.addEventListener("reset", () => {
