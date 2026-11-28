@@ -12,7 +12,7 @@ We are adding a mobile photo gallery to the WPVLHC AOG Christmas Social applicat
 | --- | --- |
 | Workspace | `/Users/tarico/git/wpvlhc-aog-2026` |
 | Repository | [ethanleegy/wpvlhc-aog-2026](https://github.com/ethanleegy/wpvlhc-aog-2026) |
-| Public website | `https://wpvlhc-gala-2026.ivory-gy.com` — Jekyll and Tailwind |
+| Public website | `https://wpvlhc-christmas-social-2026.ivory-gy.com` — Jekyll and Tailwind; retain backend compatibility with `https://wpvlhc-gala-2026.ivory-gy.com` |
 | Admin application | `https://wpvlhc-aog-2026.web.app` — React and Vite on Firebase Hosting |
 | API base | `https://wpvlhc-aog-2026.web.app/v1` |
 | Direct function base | `https://us-central1-wpvlhc-aog-2026.cloudfunctions.net/api/v1` |

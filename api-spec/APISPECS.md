@@ -11,7 +11,9 @@ The complete machine-readable contract is [openapi.json](openapi.json), OpenAPI 
 | Direct deployed function | `https://us-central1-wpvlhc-aog-2026.cloudfunctions.net/api/v1` |
 | Management on Firebase Hosting / Vite proxy | `/v1` |
 
-Use the absolute deployed API URL on the public Jekyll site. The public invitation domain (`https://wpvlhc-gala-2026.ivory-gy.com`) serves the Jekyll pages; it does not serve `/v1` API routes. The relative `/v1` base works on the Firebase management host and through the local Vite proxy. Public API calls need no Firebase SDK, API key or admin cookie. Add the public site's exact origin to backend `ALLOWED_ORIGINS`. Do not expose admin credentials in public JavaScript.
+Use the absolute deployed API URL on the public Jekyll site. The public invitation domain is now `https://wpvlhc-christmas-social-2026.ivory-gy.com`; the backend also supports the legacy `https://wpvlhc-gala-2026.ivory-gy.com` origin. These public hosts serve the Jekyll pages, not `/v1` API routes. The API URLs above stay unchanged. The relative `/v1` base works on the Firebase management host and through the local Vite proxy. Public API calls need no Firebase SDK, API key or admin cookie. Keep both exact HTTPS public origins and the existing admin origins in backend `ALLOWED_ORIGINS`. Do not expose admin credentials in public JavaScript.
+
+For gallery uploads, allow both public origins in the Worker too, add both hostnames to the same Cloudflare Turnstile widget, and configure Firebase `GALLERY_TURNSTILE_HOSTNAMES` with both exact hostnames. `PUBLIC_SITE_URL` determines newly generated invitation and gallery links; existing invitation codes, registrations, photos, and API paths do not change. HTTP public URLs must redirect to HTTPS before making API requests. Serving or redirecting the legacy website is a separate hosting setting; CORS alone cannot fix a website 404. See the [domain-change checklist](PROD_DEPLOYMENT_README.md#changing-the-public-domain-while-keeping-old-links).
 
 ## Shared-link public registration
 

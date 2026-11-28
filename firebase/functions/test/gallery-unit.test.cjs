@@ -31,6 +31,22 @@ test("gallery is opt in and stops at its approved billing period", () => {
   assert.throws(() => assertGallery({ billingStart: Date.now() - 1000, billingEnd: Date.now() - 1 }), { code: "COST_REVIEW_REQUIRED" });
   assert.throws(() => loadGalleryConfig({ GALLERY_ENABLED: "true" }, false), /requires at least/);
 });
+test("gallery domain migrations require explicit exact verification hostnames", () => {
+  const current = "wpvlhc-christmas-social-2026.ivory-gy.com", legacy = "wpvlhc-gala-2026.ivory-gy.com";
+  const env = {
+    GALLERY_ENABLED: "true", PUBLIC_SITE_URL: `https://${current}/`,
+    GALLERY_WORKER_URL: "https://worker.example", GALLERY_FREE_PLAN_VERIFIED: "true",
+    GALLERY_TICKET_SECRET: "test-ticket-".repeat(4), GALLERY_INTERNAL_SECRET: "test-internal-".repeat(4),
+    GALLERY_CLAIM_SECRET: "test-claim-".repeat(4), GALLERY_TURNSTILE_SECRET: "test-turnstile-only",
+    GALLERY_TURNSTILE_SITE_KEY: "test-public-key", GALLERY_BILLING_START: "2026-11-01T00:00:00Z", GALLERY_BILLING_END: "2026-12-01T00:00:00Z",
+    ALLOWED_ORIGINS: `https://${current},https://admin.example,http://localhost:3000`,
+  };
+  assert.deepEqual(loadGalleryConfig(env, false).turnstileHostnames, [current]);
+  assert.deepEqual(loadGalleryConfig({ ...env, GALLERY_TURNSTILE_HOSTNAMES: ` ${legacy},${current},${legacy}, ` }, false).turnstileHostnames, [current, legacy]);
+  for (const hostname of ["*.ivory-gy.com", `https://${legacy}`, `${legacy}/`, `${legacy}:443`, `${legacy}?q=1`, "-invalid.example", "guest..example"])
+    assert.throws(() => loadGalleryConfig({ ...env, GALLERY_TURNSTILE_HOSTNAMES: hostname }, false), /exact hostnames/);
+  assert.deepEqual(loadGalleryConfig({ ...env, PUBLIC_SITE_URL: "http://[::1]:3000/" }, true).turnstileHostnames, ["[::1]"]);
+});
 module.exports = { image };
 test("free storage deletions do not consume or require the read/write operation budget", async () => {
   const { createGalleryStorage } = require("../src/gallery-storage");
