@@ -152,7 +152,7 @@ async function loadFoodItems() {
     if (!Array.isArray(result.foodItems)) {
       throw new Error("The menu response was not in the expected format.");
     }
-
+    console.log(result.foodItems);
     const options = document.createDocumentFragment();
     result.foodItems.forEach((item, index) => {
       const label = document.createElement("label");
@@ -176,18 +176,16 @@ async function loadFoodItems() {
       name.textContent = item.name;
       details.append(name);
 
-      /*
       if (item.description) {
         const description = document.createElement("span");
         description.className = "mt-0.5 block font-sans text-[10px] leading-[1.35] text-[#fffaf1]/65";
         description.textContent = item.description;
         details.append(description);
       }
-      */
 
       const unit = document.createElement("span");
       unit.className = "mt-0.5 block font-sans text-[9px] leading-none text-[#fffaf1]/65";
-      unit.textContent = item.unit;
+      unit.textContent = "(" + item.unit + ")";
       details.append(unit);
 
       const marker = document.createElement("span");
