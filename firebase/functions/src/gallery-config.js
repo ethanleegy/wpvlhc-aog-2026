@@ -8,12 +8,16 @@ function loadGalleryConfig(env, local) {
   const start = Date.parse(env.GALLERY_BILLING_START), end = Date.parse(env.GALLERY_BILLING_END);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 31 * 86400000) throw new Error("Gallery needs a verified billing period of at most 31 days");
   if (!local && (env.GALLERY_FREE_PLAN_VERIFIED !== "true" || !env.GALLERY_TURNSTILE_SECRET || !env.GALLERY_TURNSTILE_SITE_KEY)) throw new Error("Verify the free plan and configure Turnstile before enabling production gallery uploads");
+  const publicHostname = new URL(env.PUBLIC_SITE_URL).hostname;
+  const turnstileHostnames = [...new Set([publicHostname, ...(env.GALLERY_TURNSTILE_HOSTNAMES || "").split(",").map(value => value.trim()).filter(Boolean)])];
+  const hostnamePattern = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+  if (!turnstileHostnames.every(hostname => hostnamePattern.test(hostname) || (local && hostname === "[::1]"))) throw new Error("GALLERY_TURNSTILE_HOSTNAMES must contain exact hostnames without schemes, ports, paths or wildcards");
   return {
     local, workerUrl: worker.origin, ticketSecret: env.GALLERY_TICKET_SECRET,
     internalSecret: env.GALLERY_INTERNAL_SECRET, claimSecret: env.GALLERY_CLAIM_SECRET,
     billingStart: start, billingEnd: end,
     turnstileSecret: env.GALLERY_TURNSTILE_SECRET || "", turnstileSiteKey: env.GALLERY_TURNSTILE_SITE_KEY || "",
-    publicHostname: new URL(env.PUBLIC_SITE_URL).hostname,
+    publicHostname, turnstileHostnames,
   };
 }
 function assertGallery(config) {

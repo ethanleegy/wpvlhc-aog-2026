@@ -85,6 +85,7 @@ Emulator data is temporary unless you use Firebase CLI `--export-on-exit` / `--i
 | `ADMIN_JWT_SECRET` | Random signing secret, at least 32 bytes, through Secret Manager |
 | `PUBLIC_SITE_URL` | Public invitation root/subpath; generated links append `?token=` |
 | `ALLOWED_ORIGINS` | Comma-separated exact public/admin origins; include the admin Hosting origin |
+| `GALLERY_TURNSTILE_HOSTNAMES` | Optional additional exact photo-verification hostnames; `PUBLIC_SITE_URL` is always included. Configure both public hostnames during a domain migration. |
 | `LOCAL_DEVELOPMENT` | `true` only with the emulator, enabling local non-Secure cookies; `false` in production |
 
 Credentials, PUBLIC_SITE_URL and ALLOWED_ORIGINS are required. In production, `PUBLIC_SITE_URL` and non-loopback origins must use HTTPS. Explicitly listed HTTP origins on `localhost`, `127.0.0.1` or `[::1]` are allowed for frontend development; keep `LOCAL_DEVELOPMENT=false` so production cookies remain Secure. Origins cannot have paths, trailing slashes or wildcards. `PUBLIC_SITE_URL` cannot contain a query/fragment. Configuration is checked at request time so Firebase can discover exports before secret injection. `/v1/ready` checks liveness, not credentials/database readiness.

@@ -63,7 +63,7 @@ function createGalleryService(db, fullConfig, storageFactory = createGalleryStor
         });
         result = await response.json();
       } catch { throw new ApiError(503, "VERIFICATION_UNAVAILABLE", "Unable to verify photo sharing. Please retry."); }
-      if (!result.success || result.hostname !== config.publicHostname || result.action !== "gallery-upload") throw new ApiError(403, "VERIFICATION_REQUIRED", "Please complete the photo-sharing verification");
+      if (!result.success || !config.turnstileHostnames.includes(result.hostname) || result.action !== "gallery-upload") throw new ApiError(403, "VERIFICATION_REQUIRED", "Please complete the photo-sharing verification");
     }
     const id = randomBytes(16).toString("hex");
     const exp = Math.floor(Math.min(Date.now() + 86400000, config.billingEnd) / 1000);

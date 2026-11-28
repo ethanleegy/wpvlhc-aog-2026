@@ -27,6 +27,27 @@ test("CORS, internal access and unsigned uploads fail closed", async () => {
   assert.equal((await mf.dispatchFetch("https://worker.example/upload", { method: "PUT", body: "test" })).status, 403);
   assert.equal((await mf.dispatchFetch("https://worker.example/internal/storage", { method: "POST", body: "{}" })).status, 403);
 });
+test("both public domains support upload CORS without trusting lookalikes or relaxing signed uploads", async () => {
+  const origins = ["https://wpvlhc-christmas-social-2026.ivory-gy.com", "https://wpvlhc-gala-2026.ivory-gy.com", "https://wpvlhc-aog-2026.web.app"];
+  await mf.setOptions(convertV4MiniflareOptions({ ...options, bindings: { ...bindings, ALLOWED_ORIGINS: origins.join(",") } }));
+  try {
+    for (const origin of origins) {
+      const preflight = await mf.dispatchFetch("https://worker.example/upload", { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type,x-gallery-ticket" } });
+      assert.equal(preflight.status, 204);
+      assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), origin);
+      assert.equal(preflight.headers.get("Vary"), "Origin");
+      assert.match(preflight.headers.get("Access-Control-Allow-Methods"), /PUT/);
+      const unsigned = await mf.dispatchFetch("https://worker.example/upload", { method: "PUT", headers: { Origin: origin }, body: "unsigned" });
+      assert.equal(unsigned.status, 403);
+      assert.equal(unsigned.headers.get("Access-Control-Allow-Origin"), origin);
+    }
+    for (const origin of [origins[0].replace("https:", "http:"), `${origins[0]}.evil.example`, "https://untrusted.invalid"]) {
+      const response = await mf.dispatchFetch("https://worker.example/upload", { method: "OPTIONS", headers: { Origin: origin } });
+      assert.equal(response.status, 403);
+      assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+    }
+  } finally { await mf.setOptions(convertV4MiniflareOptions(options)); }
+});
 test("real R2 uploads enforce checksum, exact length and replay claims", async () => {
   const body = Buffer.from("local-compressed-fixture"), ticket = await uploadTicket("initial", body);
   const send = (ticket, bytes) => mf.dispatchFetch("https://worker.example/upload", { method: "PUT", headers: { "Content-Type": "image/jpeg", "X-Gallery-Ticket": ticket }, body: bytes });

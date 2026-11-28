@@ -1,12 +1,12 @@
 # Christmas Social gallery production deployment
 
-Updated 5 November 2026. This is the operator runbook for the gallery. Follow the sections in order and run commands from the directory stated above each block. The examples use the existing `wpvlhc-aog-2026` Firebase project and public Christmas Social domain; confirm the actual targets before deploying.
+Updated 28 November 2026 for the public-domain migration. This is the operator runbook for the gallery. Follow the sections in order and run commands from the directory stated above each block. The examples use the existing `wpvlhc-aog-2026` Firebase project and public Christmas Social domain; confirm the actual targets before deploying.
 
 The two review findings have been fixed: guest authorization now restores/renews the session on share, retry and resume; expired admin thumbnails request a fresh link, with at most one automatic refresh per photo per minute. Production account configuration and live acceptance are separate release steps. No production deployment was performed while preparing this guide.
 
 Printable companion: [deployment and readiness PDF](../output/pdf/Gallery_Deployment_and_Readiness_Guide.pdf).
 
-The event is named **Christmas Social**. Existing hostnames, Worker/bucket names and `gala-2026` storage/database keys below retain their deployed spelling; they are not display branding. React management uses Christmas Social branding. Public Jekyll/guest-gallery source and the historical printable PDF are maintained separately.
+The event is named **Christmas Social**. The public site is now `https://wpvlhc-christmas-social-2026.ivory-gy.com`, with backend support retained for the legacy `https://wpvlhc-gala-2026.ivory-gy.com` origin. Existing API/Worker hostnames, bucket names and `gala-2026` storage/database keys retain their deployed spelling. React management uses Christmas Social branding. Public Jekyll/guest-gallery source and the historical printable PDF are maintained separately.
 
 ## Verified local result
 
@@ -87,7 +87,7 @@ In the intended Cloudflare account:
 2. Create Standard buckets `wpvlhc-gala-2026-private` and `wpvlhc-gala-2026-published`.
 3. On **both**, keep r2.dev/public access and bucket custom domains disabled. Buckets are [private by default](https://developers.cloudflare.com/r2/buckets/create-buckets/).
 4. On the private bucket, add a backup deletion lifecycle restricted to `staging/gala-2026/`, for example after one day. Do not apply it to `retained/` or `published/`, and do not change storage class. [Lifecycle deletion is delayed](https://developers.cloudflare.com/r2/buckets/object-lifecycles/); it does not itself reconcile Firestore reservations.
-5. Create a Turnstile Free widget for `wpvlhc-gala-2026.ivory-gy.com` after confirming that is the actual hostname. Record its public site key and private secret key. The client already sends action `gallery-upload`; Firebase verifies that action and the exact hostname. See [Turnstile setup](https://developers.cloudflare.com/turnstile/get-started/).
+5. Create a Turnstile Free widget allowing both `wpvlhc-christmas-social-2026.ivory-gy.com` and `wpvlhc-gala-2026.ivory-gy.com`. For an existing deployment, update that widget's hostname list and preserve its current key pair. Record its public site key and private secret key. The client already sends action `gallery-upload`; Firebase verifies that action and the exact allowed hostname. See [Turnstile setup](https://developers.cloudflare.com/turnstile/get-started/).
 6. Keep the Worker's `*/15 * * * *` maintenance trigger enabled. It calls a protected, bounded Firebase operation.
 
 Turnstile supplies **two different values**. Put the **Site Key** in `GALLERY_TURNSTILE_SITE_KEY` and the **Secret Key** in Firebase's `GALLERY_TURNSTILE_SECRET`. Copy both from the same widget. Saving the public Site Key in the private Secret Key field lets the browser show successful verification while the server rejects Share. Keep the private value out of source files and screenshots.
@@ -113,6 +113,7 @@ Create the ignored `.gallery-local/cloudflare-review.json` at the repository roo
   "otherClassBReads": 0,
   "apiBase": "https://wpvlhc-aog-2026.web.app/v1",
   "allowedOrigins": [
+    "https://wpvlhc-christmas-social-2026.ivory-gy.com",
     "https://wpvlhc-gala-2026.ivory-gy.com",
     "https://wpvlhc-aog-2026.web.app"
   ]
@@ -184,8 +185,8 @@ Create/update `firebase/functions/.env.wpvlhc-aog-2026` with non-secret producti
 
 ```dotenv
 ADMIN_USERNAME=<existing production admin username>
-PUBLIC_SITE_URL=https://wpvlhc-gala-2026.ivory-gy.com/
-ALLOWED_ORIGINS=https://wpvlhc-gala-2026.ivory-gy.com,https://wpvlhc-aog-2026.web.app
+PUBLIC_SITE_URL=https://wpvlhc-christmas-social-2026.ivory-gy.com/
+ALLOWED_ORIGINS=https://wpvlhc-christmas-social-2026.ivory-gy.com,https://wpvlhc-gala-2026.ivory-gy.com,https://wpvlhc-aog-2026.web.app,https://wpvlhc-aog-2026.firebaseapp.com
 LOCAL_DEVELOPMENT=false
 GALLERY_ENABLED=true
 GALLERY_WORKER_URL=https://<returned-worker-hostname>
@@ -193,9 +194,10 @@ GALLERY_BILLING_START=<same UTC period start as review>
 GALLERY_BILLING_END=<same UTC period end as review>
 GALLERY_FREE_PLAN_VERIFIED=true
 GALLERY_TURNSTILE_SITE_KEY=<production Turnstile public site key>
+GALLERY_TURNSTILE_HOSTNAMES=wpvlhc-christmas-social-2026.ivory-gy.com,wpvlhc-gala-2026.ivory-gy.com
 ```
 
-Use the Worker origin only: no path, query or trailing resource name. The public-site URL should be the site root. The API uses its hostname to validate Turnstile. If changing projects or domains, also update the frontend API target and every relevant origin.
+Use the Worker origin only: no path, query or trailing resource name. The public-site URL should be the site root. The API always accepts that hostname for Turnstile and accepts additional exact hostnames explicitly listed in `GALLERY_TURNSTILE_HOSTNAMES`. Wildcards, schemes, ports and paths are rejected. Keep any existing admin and explicit development origins that are still used. A public-domain migration does not change the Firebase API base URL.
 
 Working directory: `firebase/`. Authenticate yourself and set each secret separately:
 
@@ -364,6 +366,18 @@ For rollback, first close guest/admin uploads. Disable the gallery flag and rede
 Permanent single/bulk photo deletion is available in the admin gallery with a required typed `delete` confirmation. It removes photo metadata immediately and durably deletes staging, retained and published variants; reserved bytes and event photo counts are released only after cleanup succeeds. Unfinished transfers and storage outages stay queued for maintenance. The admin storage summary shows pending deletion cleanup, and Retry pending operations can retry it. Already issued image links/browser caches may last up to five minutes. Guest-session lifetime limits remain unchanged. Minimal private `PhotoDeletions` tombstones prevent old upload retries from restoring deleted IDs. Do not remove those tombstones or manually lower counters.
 
 For this feature, deploy the reviewed Worker **before** `functions:api`, then build and deploy admin Hosting. It uses a bounded internal `delete-many` command; no new composite indexes or data migration are required. A GitHub Pages push alone does not release admin gallery deletion. Retained-photo export is still unavailable; keep originals outside the gallery and agree any retention/export requirements before deleting photos. No production photos are automatically deleted by deploying this feature.
+
+## Changing the public domain while keeping old links
+
+1. Serve `https://wpvlhc-christmas-social-2026.ivory-gy.com` with valid HTTPS. Redirect HTTP to HTTPS before the page makes API calls. Keep the old website serving the same page, or redirect its path and query string to the new website so invitation `?token=` links and `/gallery/upload/` links survive. Backend CORS cannot repair a hosting 404.
+2. Set Firebase `PUBLIC_SITE_URL` to the new HTTPS root. Keep both exact HTTPS public origins in `ALLOWED_ORIGINS`, alongside every existing admin/development origin still in use. Set `GALLERY_TURNSTILE_HOSTNAMES` to both public hostnames. Newly generated invitations and the admin gallery link use the new domain; existing invitation codes and records stay valid.
+3. Add the new hostname to the existing Cloudflare Turnstile widget and keep the old hostname. Preserve the current site key, secret key, Managed mode and action `gallery-upload`. Do not copy a public site key into Firebase's secret setting.
+4. In the reviewed Worker configuration, keep both public HTTPS origins and the admin origin in `allowedOrigins`. Use the existing account, Worker and private Standard buckets. Obtain a fresh actual account review before deploying; a domain migration does not authorize changing free-plan safeguards, billing cutoffs, or stored photo paths.
+5. Run backend/unit, domain-migration integration, Worker and browser checks, then deploy the reviewed Worker and `functions:api`. Firebase Hosting only needs a release if its application files changed. The Firebase API base URL remains `https://wpvlhc-aog-2026.web.app/v1`; do not change frontend API calls to `<public website>/v1`.
+6. For each public origin, check `GET /v1/food-items`, gallery policy/list and `OPTIONS` preflights for registration, photo sessions/uploads, and Worker `PUT /upload`. Confirm the exact reflected origin and that an unrelated/lookalike origin is rejected. Unauthenticated admin and unsigned upload requests must stay rejected.
+7. Check a real phone verification/upload on the new domain after release. Tests with a mocked verifier do not prove that the live widget's hostname settings were updated. Avoid creating registrations, deleting photos or otherwise modifying production guest data merely for sanity checks.
+
+The backend test suite covers real demo registration/food selection through both public origins, cross-domain idempotent retries, existing invitation endpoints, production-style Turnstile hostname/action validation and rejection of lookalike/HTTP origins. The Worker suite checks both origins without relaxing signed upload requirements.
 
 ## Release checklist
 
