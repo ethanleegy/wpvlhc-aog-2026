@@ -106,6 +106,13 @@ const dishSelectionMessage = "Please select at least one food contribution.";
 let pendingRegistration = null;
 let foodOptionsLoaded = false;
 
+function setFoodOptionsMessage(message, isError = false) {
+  foodOptionsMessage.textContent = message;
+  foodOptionsMessage.classList.toggle("text-[12px]", !isError);
+  foodOptionsMessage.classList.toggle("text-lg", isError);
+  foodOptionsMessage.classList.toggle("font-bold", isError);
+}
+
 function updateDishCount() {
   const count = dishForm.querySelectorAll('input[name="dish"]:checked').length;
   dishCount.textContent = count
@@ -176,12 +183,12 @@ async function loadFoodItems() {
 
     foodOptions.replaceChildren(options);
     foodOptionsLoaded = true;
-    foodOptionsMessage.textContent = result.foodItems.length
+    setFoodOptionsMessage(result.foodItems.length
       ? ""
-      : "There are no food options available right now.";
+      : "There are no food options available right now.");
   } catch (error) {
     console.error("Unable to load food items:", error);
-    foodOptionsMessage.textContent = error.message || "Unable to load the menu. Please try again.";
+    setFoodOptionsMessage(error.message || "Unable to load the menu. Please try again.", true);
   }
 }
 
@@ -224,9 +231,7 @@ if (rsvpForm && dishForm) {
     updateDishCount();
     if (dishForm.querySelector('input[name="dish"]:checked')) {
       if (foodOptionsMessage.textContent === dishSelectionMessage) {
-        foodOptionsMessage.textContent = "";
-        foodOptionsMessage.classList.remove("text-lg");
-        foodOptionsMessage.classList.add("text-[12px]");
+        setFoodOptionsMessage("");
       }
     }
   });
@@ -243,39 +248,39 @@ async function submitResponse(event) {
   const formData = new FormData(rsvpForm);
   const rsvp = formData.get("attendance");
   if (rsvp !== "yes" && rsvp !== "no") {
-    rsvpMessage.textContent = "Please choose whether you’ll be joining us.";
+    setFoodOptionsMessage("Please choose whether you’ll be joining us.", true);
     return;
   }
   if (rsvp !== "yes") {
-    rsvpMessage.textContent = "Only attending RSVPs can be submitted from this page.";
+    setFoodOptionsMessage("Only attending RSVPs can be submitted from this page.", true);
     return;
   }
   const submittedName = formData.get("name");
   const name = typeof submittedName === "string" ? submittedName.trim() : "";
   if (!name) {
-    rsvpMessage.textContent = "Please enter your name.";
+    setFoodOptionsMessage("Please enter your name.", true);
     return;
   }
 
   const isBringingPlusOne = plusOneYesRadio.checked;
   const submittedPlusOneName = plusOneNameInput.value.trim();
   if (isBringingPlusOne && !submittedPlusOneName) {
-    rsvpMessage.textContent = "Please enter your plus-one’s name.";
+    setFoodOptionsMessage("Please enter your plus-one’s name.", true);
     return;
   }
 
   if (!foodOptionsLoaded) {
-    rsvpMessage.textContent = "The food menu is not available yet. Please try again in a moment.";
+    setFoodOptionsMessage("The food menu is not available yet. Please try again in a moment.", true);
     return;
   }
   const dishInputs = dishForm.querySelectorAll('input[name="dish"]');
   const selectedDishes = dishForm.querySelectorAll('input[name="dish"]:checked');
   if (dishInputs.length > 0 && selectedDishes.length === 0) {
-    foodOptionsMessage.textContent = dishSelectionMessage;
-    foodOptionsMessage.classList.remove("text-[12px]");
-    foodOptionsMessage.classList.add("text-lg");
+    setFoodOptionsMessage(dishSelectionMessage, true);
     return;
   }
+
+  if (foodOptionsMessage.classList.contains("font-bold")) setFoodOptionsMessage("");
 
   const body = {
     name,
@@ -315,7 +320,8 @@ async function submitResponse(event) {
     window.location.href = "/thank-you";
   } catch (error) {
     console.error("Unable to submit RSVP:", error);
-    rsvpMessage.textContent = error.message || "Unable to submit your response. Please try again.";
+    rsvpMessage.textContent = "";
+    setFoodOptionsMessage(error.message || "Unable to submit your response. Please try again.", true);
   } finally {
     submitButton.disabled = false;
   }
